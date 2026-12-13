@@ -5,7 +5,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --check index.js && node --check controllers/queueController.js && node --check listeners/printQueueListener.js && node --test tests/*.test.mjs",
     "start": "node index.js"
   },
   "dependencies": {
