@@ -9,13 +9,20 @@ export function startPrintQueueListener(container, receiver){
 		try{
 			let data = message.body;
 			if (typeof data === 'string') {
-				try { data = JSON.parse(data); } catch(e) { console.warn('Invalid JSON body, abandoning message'); await receiver.abandonMessage(message); return; }
+				try {
+					data = JSON.parse(data);
+				} catch (e) {
+					console.warn('Invalid JSON body, abandoning message');
+					await receiver.abandonMessage(message);
+					return;
+				}
 			}
 
 			console.log('Received EVENT:', data);
 
 			if (!data || data.event !== 'file_uploaded'){
 				console.log('Ignored event or missing data');
+				await receiver.completeMessage(message);
 				return;
 			}
 
@@ -37,6 +44,8 @@ export function startPrintQueueListener(container, receiver){
 				console.error('Failed to upsert job to Cosmos:', upErr);
 				throw upErr;
 			}
+
+			await receiver.completeMessage(message);
 		}catch(err){
 			console.error('messageHandler error:', err);
 			try{ await receiver.abandonMessage(message); }catch(e){ console.warn('Failed to abandon message:', e); }
@@ -47,10 +56,13 @@ export function startPrintQueueListener(container, receiver){
 		console.error('EVENT ERROR:', error);
 	};
 
-	receiver.subscribe({ 
-        processMessage: messageHandler, 
-        processError: errorHandler 
-    });
+	receiver.subscribe(
+		{
+			processMessage: messageHandler,
+			processError: errorHandler,
+		},
+		{ autoCompleteMessages: false }
+	);
 
 	return async function stop(){
 		try{ await receiver.close(); }catch(e){ console.warn('Error closing receiver:', e); }
